@@ -1,7 +1,31 @@
 #include "display.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "receiver.h"
+#include "weather_station_data.h"
+
+static const char* TAG = "main";
+
+static void weather_task(void* arg) {
+  display_handle_t display;
+  receiver_handle_t receiver;
+  display_init(&display);
+  receiver_init(&receiver);
+  display_show_text(display, "Waiting for data");
+
+  weather_station_data_t data;
+  for (;;) {
+    size_t received =
+        receiver_receive(&receiver, (uint8_t*)&data, sizeof(data));
+    if (received != sizeof(data)) {
+      ESP_LOGW(TAG, "Unexpected SPI frame size: %u", (unsigned)received);
+      continue;
+    }
+    display_show_weather(display, &data);
+  }
+}
 
 void app_main(void) {
-  display_handle_t display;
-  display_init(&display);
-  display_show_text(display, "Hello world!");
+  xTaskCreate(weather_task, "weather", 4096, NULL, 5, NULL);
 }

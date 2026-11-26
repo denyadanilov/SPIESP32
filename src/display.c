@@ -1,6 +1,9 @@
 #include "display.h"
 
+#include <stdio.h>
+
 #include "esp_err.h"
+
 #define CLK_PIN 17
 #define DATA_PIN 16
 
@@ -27,4 +30,23 @@ void display_show_text(display_handle_t handle, const char* text) {
   ESP_ERROR_CHECK(text != NULL ? ESP_OK : ESP_ERR_INVALID_ARG);
   ESP_ERROR_CHECK(ssd1306_clear_display(handle, false));
   ESP_ERROR_CHECK(ssd1306_display_text(handle, 0, text, false));
+}
+
+void display_show_weather(display_handle_t handle,
+                          const weather_station_data_t* data) {
+  ESP_ERROR_CHECK(data != NULL ? ESP_OK : ESP_ERR_INVALID_ARG);
+
+  // Date is YYYYMMDD and time is HHMMSS; the display fits 16 characters
+  char line[17];
+  snprintf(line, sizeof(line), "%04u-%02u-%02u %02u:%02u",
+           (unsigned)(data->date / 10000 % 10000),
+           (unsigned)(data->date / 100 % 100), (unsigned)(data->date % 100),
+           (unsigned)(data->time / 10000 % 100),
+           (unsigned)(data->time / 100 % 100));
+  ESP_ERROR_CHECK(ssd1306_clear_display(handle, false));
+  ESP_ERROR_CHECK(ssd1306_display_text(handle, 0, line, false));
+
+  snprintf(line, sizeof(line), "T:%.1fC H:%.0f%%", (double)data->temperature,
+           (double)data->humidity);
+  ESP_ERROR_CHECK(ssd1306_display_text(handle, 1, line, false));
 }
