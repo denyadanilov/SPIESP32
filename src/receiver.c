@@ -2,20 +2,21 @@
 
 #include <string.h>
 
+#include "driver/gpio.h"
 #include "esp_err.h"
+#include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 
-#define SPI_MISO_PIN 13
-#define SPI_MOSI_PIN 12
-#define SPI_CLK_PIN 11
-#define SPI_CS_PIN 10
+#define SPI_MOSI_PIN 41
+#define SPI_CLK_PIN 40
+#define SPI_CS_PIN 38
 
 void receiver_init(receiver_handle_t* handle) {
   ESP_ERROR_CHECK(handle != NULL ? ESP_OK : ESP_ERR_INVALID_ARG);
 
   const spi_bus_config_t bus_config = {
       .mosi_io_num = SPI_MOSI_PIN,
-      .miso_io_num = SPI_MISO_PIN,
+      .miso_io_num = -1,
       .sclk_io_num = SPI_CLK_PIN,
       .quadwp_io_num = -1,
       .quadhd_io_num = -1,

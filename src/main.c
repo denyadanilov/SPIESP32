@@ -1,9 +1,9 @@
+#include "climate_station_data.h"
 #include "display.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "receiver.h"
-#include "weather_station_data.h"
 
 static const char* TAG = "main";
 
@@ -14,7 +14,7 @@ static void weather_task(void* arg) {
   receiver_init(&receiver);
   display_show_text(display, "Waiting for data");
 
-  weather_station_data_t data;
+  climate_station_data_t data;
   for (;;) {
     size_t received =
         receiver_receive(&receiver, (uint8_t*)&data, sizeof(data));
@@ -22,7 +22,8 @@ static void weather_task(void* arg) {
       ESP_LOGW(TAG, "Unexpected SPI frame size: %u", (unsigned)received);
       continue;
     }
-    display_show_weather(display, &data);
+
+    display_show_climate(display, &data);
   }
 }
 

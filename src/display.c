@@ -32,8 +32,8 @@ void display_show_text(display_handle_t handle, const char* text) {
   ESP_ERROR_CHECK(ssd1306_display_text(handle, 0, text, false));
 }
 
-void display_show_weather(display_handle_t handle,
-                          const weather_station_data_t* data) {
+void display_show_climate(display_handle_t handle,
+                          const climate_station_data_t* data) {
   ESP_ERROR_CHECK(data != NULL ? ESP_OK : ESP_ERR_INVALID_ARG);
 
   // Date is YYYYMMDD and time is HHMMSS; the display fits 16 characters
