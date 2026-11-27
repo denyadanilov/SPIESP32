@@ -1,13 +1,27 @@
 #include "display.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "esp_err.h"
+#include "esp_log.h"
 
 #define CLK_PIN 17
 #define DATA_PIN 16
 
 static i2c_master_bus_handle_t i2c_handle;
+
+static void display_large_line(display_handle_t handle, uint8_t page, char* line,
+                               int length) {
+  if (length < 0 || length > 8) {
+    ESP_LOGW("display", "Measurement does not fit on display");
+    memcpy(line, "OVERFLOW", 9);
+    length = 8;
+  }
+  memset(line + length, ' ', 8 - length);
+  line[8] = '\0';
+  ESP_ERROR_CHECK(ssd1306_display_text_x2(handle, page, line, false));
+}
 
 void display_init(display_handle_t* handle) {
   ESP_ERROR_CHECK(handle != NULL ? ESP_OK : ESP_ERR_INVALID_ARG);
@@ -36,17 +50,21 @@ void display_show_climate(display_handle_t handle,
                           const climate_station_data_t* data) {
   ESP_ERROR_CHECK(data != NULL ? ESP_OK : ESP_ERR_INVALID_ARG);
 
-  // Date is YYYYMMDD and time is HHMMSS; the display fits 16 characters
+  // Date is YYYYMMDD and time is HHMMSS.
   char line[17];
-  snprintf(line, sizeof(line), "%04u-%02u-%02u %02u:%02u",
+  snprintf(line, sizeof(line), "%04u-%02u-%02u      ",
            (unsigned)(data->date / 10000 % 10000),
-           (unsigned)(data->date / 100 % 100), (unsigned)(data->date % 100),
-           (unsigned)(data->time / 10000 % 100),
-           (unsigned)(data->time / 100 % 100));
-  ESP_ERROR_CHECK(ssd1306_clear_display(handle, false));
+           (unsigned)(data->date / 100 % 100), (unsigned)(data->date % 100));
   ESP_ERROR_CHECK(ssd1306_display_text(handle, 0, line, false));
 
-  snprintf(line, sizeof(line), "T:%.1fC H:%.0f%%", (double)data->temperature,
-           (double)data->humidity);
+  snprintf(line, sizeof(line), "%02u:%02u:%02u        ",
+           (unsigned)(data->time / 10000 % 100),
+           (unsigned)(data->time / 100 % 100), (unsigned)(data->time % 100));
   ESP_ERROR_CHECK(ssd1306_display_text(handle, 1, line, false));
+
+  int length = snprintf(line, sizeof(line), "T:%.1fC", (double)data->temperature);
+  display_large_line(handle, 2, line, length);
+
+  length = snprintf(line, sizeof(line), "H:%.0f%%", (double)data->humidity);
+  display_large_line(handle, 4, line, length);
 }
